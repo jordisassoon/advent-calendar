@@ -1,6 +1,6 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-:root { --bg: #0d0221; --cyan: #05d9e8; --pink: #ff2a6d; --dim: #3d1466; --text: #d1f7ff; }
+:root { --bg: #0a0a0c; --red: #ff2e4d; --orange: #ff8a1f; --purple: #b44dff; --dim: #2a2a30; --text: #f2f0f7; }
 body {
   font-family: 'Pixelify Sans', monospace;
   background: var(--bg);
@@ -13,27 +13,34 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-in
 #bg { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; }
 
 header { padding: 24px 16px 0; }
-h1 { font-size: clamp(32px, 5vw, 60px); color: var(--pink); text-shadow: 3px 3px 0 var(--cyan), 0 0 24px var(--pink); }
-header p { font-size: 16px; color: var(--cyan); margin-top: 4px; text-shadow: 0 0 8px var(--cyan); }
+h1 { font-size: clamp(32px, 5vw, 60px); color: var(--red); text-shadow: 3px 3px 0 var(--purple), 0 0 24px var(--red); }
+header p { font-size: 16px; color: var(--orange); margin-top: 4px; text-shadow: 0 0 8px var(--orange); }
 
 #map { position: relative; width: min(1200px, 100% - 160px); margin: 0 auto; }
 .dot { position: absolute; width: 6px; height: 6px; background: var(--dim); translate: -50% -50%; }
-.dot.lit { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.dot.lit { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
 .node {
   position: absolute; z-index: 1; translate: -50% -50%;
   background: none; border: 0; padding: 0;
   font: inherit; color: inherit; cursor: pointer;
 }
-.node img { width: 78px; display: block; filter: drop-shadow(0 0 6px var(--cyan)); }
-.node span { display: inline-block; font: 22px/1 VT323, monospace; margin-top: 4px; padding: 1px 6px 0; border: 2px solid var(--cyan); background: var(--bg); }
-.node.opened img { filter: drop-shadow(0 0 8px var(--pink)); }
-.node.locked img { filter: saturate(.15) brightness(.7) drop-shadow(0 0 4px #05d9e855); }
-.node.locked span { color: #7a5fb0; border-color: var(--dim); }
-.node.ready img { animation: hop .8s steps(1) infinite; }
-.node:not(.locked):hover img { scale: 1.1; }
+.node img { width: 60px; display: block; margin: 0 auto; filter: drop-shadow(0 0 6px var(--red)); }
+.node span { display: inline-block; font: 22px/1 VT323, monospace; margin-top: 4px; padding: 1px 6px 0; border: 2px solid var(--orange); background: var(--bg); }
+.node.opened img { width: 54px; filter: drop-shadow(0 0 8px var(--purple)); }
+.node.opened span { border-color: var(--purple); }
+.node.locked img { filter: none; }
+.node.locked span { color: #6a6a74; border-color: var(--dim); }
+.node.ready { animation: hop .8s steps(1) infinite; }
+.node.ready::after, #gift::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 60px; height: 84px; translate: -50%; pointer-events: none;
+  mask: var(--pack) 0 0 / 100% 100%;
+  background: linear-gradient(115deg, transparent 42%, #ffffffb0 46% 50%, transparent 54%) 0 0 / 300% 100%;
+  animation: shine 2.4s steps(24) infinite;
+}
+.node:not(.locked):hover { scale: 1.08; }
 .node.today::before {
   content: ''; position: absolute; left: 50%; top: -30px; width: 28px; height: 26px; translate: -50%;
-  background: var(--heart) center / contain no-repeat; filter: drop-shadow(0 0 6px var(--pink));
+  background: var(--heart) center / contain no-repeat; filter: drop-shadow(0 0 6px var(--red));
   animation: hop .6s steps(1) infinite;
 }
 .node.no { animation: no .3s steps(1); }
@@ -41,46 +48,50 @@ header p { font-size: 16px; color: var(--cyan); margin-top: 4px; text-shadow: 0 
 #modal {
   position: fixed; inset: 0; z-index: 3; padding: 24px;
   display: grid; place-items: center;
-  background: #0d0221ee;
+  background: #0a0a0cee;
 }
-#gift { position: relative; width: 208px; cursor: pointer; display: none; animation: drop .5s steps(5); filter: drop-shadow(0 0 16px var(--cyan)); }
+#gift { position: relative; width: 160px; cursor: pointer; display: none; animation: drop .5s steps(5); filter: drop-shadow(0 0 16px var(--red)); }
+#gift::before { width: 100%; height: 100%; z-index: 1; }
 .wrapped #gift { display: block; }
 .revealed #gift { display: none; }
-#gift img { display: block; width: 100%; }
+#gift img { position: relative; display: block; width: 100%; }
+#gift #lid { position: absolute; top: 0; transform-origin: 0 20%; }
+#gift #peek { position: absolute; top: 16px; left: 8px; width: 144px; }
 #gift::after {
-  content: 'Click to open'; position: absolute; top: 115%; left: 50%; translate: -50%;
-  white-space: nowrap; font-size: 18px; color: var(--cyan); animation: blink 1s steps(1) infinite;
+  content: 'Click to open'; position: absolute; top: 110%; left: 50%; translate: -50%;
+  white-space: nowrap; font-size: 18px; color: var(--orange); animation: blink 1s steps(1) infinite;
 }
-.shake #gift { animation: no .16s steps(1) 6; }
-.shake #gift::after { display: none; }
-.pop #lid { animation: lid .6s steps(6) forwards; }
-.pop #box { animation: fade .6s steps(3) forwards; }
+.shake #gift { animation: no .14s steps(1) 5; }
+.shake #gift::after, .pop #gift::before { display: none; }
+.pop #lid { animation: rip .7s steps(12) forwards; }
+.pop #peek { animation: slide .7s .35s steps(10) forwards; }
+.pop #box { animation: fall .5s .9s steps(5) forwards; }
 .p { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; animation: burst 1s steps(16) forwards; }
 img.p { width: 28px; height: auto; }
 
 #card {
   display: none; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; padding: 32px;
   background: var(--bg);
-  box-shadow: 0 0 0 4px var(--cyan), 0 0 0 8px var(--bg), 0 0 0 12px var(--pink), 0 0 40px 12px #ff2a6d55;
+  box-shadow: 0 0 0 4px var(--purple), 0 0 0 8px var(--bg), 0 0 0 12px var(--red), 0 0 40px 12px #ff2e4d55;
 }
 .revealed #card { display: block; animation: rise .4s steps(4); }
-#card h2 { font-size: 26px; color: var(--pink); margin-bottom: 24px; text-shadow: 0 0 10px var(--pink); }
+#card h2 { font-size: 26px; color: var(--orange); margin-bottom: 24px; text-shadow: 0 0 10px var(--orange); }
 #card h2::before, #card h2::after {
   content: ''; display: inline-block; width: 28px; height: 26px; margin: 0 12px; vertical-align: -3px;
   background: var(--heart) center / contain no-repeat;
 }
-#card img { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto 24px; border: 4px solid var(--cyan); image-rendering: auto; }
+#card img { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto 24px; border: 4px solid var(--purple); image-rendering: auto; }
 #card p { font-size: 20px; line-height: 1.5; text-align: left; white-space: pre-line; min-height: 4em; }
 #close {
   position: absolute; top: 20px; right: 20px;
-  font: inherit; font-size: 20px; font-weight: 700; color: var(--bg); background: var(--pink);
-  border: 3px solid var(--cyan); padding: 2px 12px; cursor: pointer;
+  font: inherit; font-size: 20px; font-weight: 700; color: var(--bg); background: var(--red);
+  border: 3px solid var(--orange); padding: 2px 12px; cursor: pointer;
 }
 
 #toast {
   position: fixed; bottom: 24px; left: 50%; translate: -50%; z-index: 4;
-  font-size: 18px; padding: 8px 16px; white-space: nowrap; color: var(--cyan);
-  background: var(--bg); border: 3px solid var(--pink);
+  font-size: 18px; padding: 8px 16px; white-space: nowrap; color: var(--orange);
+  background: var(--bg); border: 3px solid var(--red);
   opacity: 0; pointer-events: none; transition: opacity .2s steps(2);
 }
 #toast.on { opacity: 1; }
@@ -88,8 +99,10 @@ img.p { width: 28px; height: auto; }
 @keyframes hop { 50% { transform: translateY(-6px); } }
 @keyframes no { 0% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 @keyframes blink { 50% { opacity: 0; } }
+@keyframes shine { from { background-position: 100% 0; } 60%, to { background-position: 0 0; } }
 @keyframes drop { from { transform: translateY(-60vh); } }
-@keyframes lid { to { transform: translateY(-240px); opacity: 0; } }
-@keyframes fade { to { transform: translateY(20px); opacity: 0; } }
+@keyframes rip { 30% { transform: translate(6px, -6px) rotate(4deg); } to { transform: translate(280px, -140px) rotate(40deg); opacity: 0; } }
+@keyframes slide { to { transform: translateY(-150px); } }
+@keyframes fall { to { transform: translateY(140px); opacity: 0; } }
 @keyframes burst { from { transform: translate(-50%, -50%); } to { transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)); opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px) scale(.6); opacity: 0; } }
