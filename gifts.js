@@ -15,7 +15,7 @@ const GIFTS = [
   { name: "The Japan Trip", art: "temple", text: "You tried so hard to get away, yet there was no day we didn't text." },
   { name: "Perreo", art: "perreo", text: "Everything that was thrown, was caught." },
   { name: "Matcha Green", art: "matcha", text: "Shoutout to all the ones that made the top 3 in the ranking." },
-  { name: "The Felyx", art: "felyx", rare: "shiny", text: "Mommy gets me places." },
+  { name: "The Felyx", art: "felyx", rare: "legendary", text: "Mommy gets me places." },
   { text: "Day 15. Write me!" },
   { text: "Day 16. Write me!" },
   { text: "Day 17. Write me!" },
