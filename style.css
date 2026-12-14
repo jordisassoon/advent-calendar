@@ -65,8 +65,8 @@ header p { font-size: 16px; color: var(--orange); margin-top: 4px; text-shadow: 
 }
 .pop #gift::after, .pop #gift::before, .spin #gift { display: none; }
 .pop #lid { animation: rip .75s cubic-bezier(.55, 0, .45, 1) forwards; }
-.pop #peek { animation: slide .8s .3s cubic-bezier(.2, .9, .3, 1.1) forwards; }
-.pop #box { animation: fall .5s .85s cubic-bezier(.5, 0, .9, .5) forwards; }
+.pop #peek { animation: slide .9s .3s cubic-bezier(.3, .7, .3, 1) forwards; }
+.pop #box { animation: fall .5s 1.1s cubic-bezier(.5, 0, .9, .5) forwards; }
 .p { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; animation: burst 1.1s cubic-bezier(.1, .8, .3, 1) forwards; }
 img.p { height: auto; }
 .flash::after {
@@ -82,8 +82,9 @@ img.p { height: auto; }
   filter: drop-shadow(0 0 18px #b44dff88);
 }
 .spin #card, .revealed #card { display: block; }
-.spin #card { animation: whirl 1.4s cubic-bezier(.45, 0, .2, 1); }
-#flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, 1.3, .5, 1); }
+.spin #card { animation: emerge .6s cubic-bezier(.3, .7, .3, 1); }
+.spin #flip { animation: doner 1.8s cubic-bezier(.25, .6, .2, 1) forwards; }
+#flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
 .revealed #flip { transform: rotateY(180deg); }
 .back, .face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; }
 .face {
@@ -114,8 +115,9 @@ img.p { height: auto; }
 @keyframes shine { from { background-position: 100% 0; } 60%, to { background-position: 0 0; } }
 @keyframes drop { 0% { transform: translateY(-60vh); } 65% { transform: translateY(10px); } 82% { transform: translateY(-6px); } }
 @keyframes rip { 25% { transform: translate(3px, -3px) rotate(2deg); } to { transform: translate(320px, -180px) rotate(50deg); opacity: 0; } }
-@keyframes slide { to { transform: translateY(-170px); } }
+@keyframes slide { to { transform: translateY(-240px); } }
 @keyframes fall { to { transform: translateY(140px); opacity: 0; } }
 @keyframes burst { from { transform: translate(-50%, -50%) scale(.3); } to { transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)); opacity: 0; } }
-@keyframes whirl { from { transform: scale(.37) rotate(0); } to { transform: scale(1) rotate(2880deg); } }
+@keyframes emerge { from { transform: translateY(-225px) scale(.37); } }
+@keyframes doner { to { transform: rotateY(2340deg); } }
 @keyframes flash { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }

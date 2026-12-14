@@ -162,8 +162,8 @@ function openGift(d, b) {
   gift.onclick = () => {
     gift.onclick = null;
     modal.classList.add('pop');
-    setTimeout(() => modal.classList.add('spin'), 1250);
-    setTimeout(() => (burst(), modal.classList.add('flash'), reveal(g)), 2650);
+    setTimeout(() => modal.classList.add('spin'), 1600);
+    setTimeout(() => (burst(), modal.classList.add('flash'), reveal(g)), 3400);
     opened.add(d);
     localStorage.opened = JSON.stringify([...opened]);
     paint();
