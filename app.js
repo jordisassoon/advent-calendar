@@ -1,13 +1,17 @@
 const YEAR = 2026;
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 
-// Sprites are shape functions (x, y) => colour, posterized into tone bands and outlined automatically.
+// Sprites are shape functions (x, y) => colour, with ordered dithering between tones and an automatic outline.
 const NEON = ['#ff2e4d', '#ff8a1f', '#b44dff', '#ffffff'];
-const RED = ['#ff8a9a', '#ff2e4d', '#d4143a', '#9a0c28'];
-const FOIL = ['#ffb347', '#ff8a1f', '#ff2e4d', '#c41f7a', '#b44dff', '#6a1fb0'];
-const GREY = ['#6e6e78', '#5a5a63', '#48484f', '#36363c'];
-const tone = (t, i, j, w, h) => t[Math.min(t.length - 1, (i / w + j / h) * t.length / 2 | 0)];
-const sprite = (w, h, f, out) => {
+const FOIL = ['#ffd27a', '#ffb347', '#ff8a1f', '#ff5a33', '#ff2e4d', '#e0217a', '#c42fb8', '#b44dff', '#8a2fe0', '#5a1aa8'];
+const RAYS = ['#3a0f6e', '#2e0b58', '#240845', '#1a0533'];
+const METAL = ['#ffffff', '#d8d8e4', '#a8a8b8', '#78788a', '#4e4e5c'];
+const GREY = ['#7a7a84', '#686872', '#585861', '#4a4a52', '#3e3e45', '#333339'];
+const DARK = ['#2a2433', '#1c1824', '#121016', '#0a090c'];
+const SPARK = ['#ffffff', '#fff6c8', '#ffd27a', '#ffb347', '#ff8a1f'];
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const dither = (t, v, i, j) => t[Math.max(0, Math.min(t.length - 1, v * (t.length - 1) + B4[(j & 3) * 4 + (i & 3)] / 16 | 0))];
+const sprite = (w, h, f, out = '#0a0a0c') => {
   const c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w + 2; c.height = h + 2;
   const at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && f(i, j);
@@ -17,36 +21,47 @@ const sprite = (w, h, f, out) => {
   }
   return c.toDataURL();
 };
-const heart = (w, h) => (i, j) => {
-  const x = (i + .5) / w * 2.5 - 1.25, y = 1.25 - (j + .5) / h * 2.4;
-  if ((x * x + y * y - 1) ** 3 - x * x * y ** 3 > 0) return null;
-  return (i - w * .3) ** 2 + (j - h * .3) ** 2 < w * h / 60 ? '#fff' : tone(RED.slice(1), i, j, w, h);
+const sparkle = (dx, dy, r, i, j) => Math.abs(dx) ** .65 + Math.abs(dy) ** .65 < r ** .65 && dither(SPARK, Math.hypot(dx, dy) / r, i, j);
+const Q = ['.#####.', '##...##', '##...##', '....##.', '...##..', '...##..', '.......', '...##..', '...##..'];
+
+// Pack: 30x42, serrated metal seals, beveled holo foil with streaks, metal-ringed badge, name band.
+const pack = (foil, mark, holo) => (i, j) => {
+  if (j < 4 || j > 37) {
+    if ((j === 0 || j === 41) && i % 2) return null;
+    return j === 3 || j === 38 ? METAL[4] : METAL[[0, 1, 2][i % 3] + (j > 37)];
+  }
+  if (i === 0) return foil[0];
+  if (i === 29) return foil[foil.length - 1];
+  const dx = i - 14.5, dy = j - 17, d = Math.hypot(dx, dy);
+  if (d < 9) return d >= 7.6 ? dither(METAL, (dy + 9) / 18, i, j) : mark(dx, dy, i, j) || dither(DARK, d / 7.6, i, j);
+  if (j > 29 && j < 35) return j === 32 && i > 6 && i < 23 && i % 4 ? METAL[1] : DARK[2];
+  if (holo && ((i + j * .6) % 13 < 1.3 || (i + j * .6) % 13 > 12.4)) return '#fff';
+  return dither(foil, (i / 29 + (j - 4) / 33) / 2, i, j);
 };
-const Q = ['.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..'];
-const H8 = ['.##...##.', '#w##.####', '#w#######', '#########', '.#######.', '..#####..', '...###...', '....#....'];
-const emblem = (i, j) => ({ '#': tone(RED.slice(1), i, j, 9, 8), w: '#fff' })[H8[j]?.[i]];
-const art = emblem;
-const pack = (body, crimp, mark, sheen) => (i, j) => {
-  if (j < 3 || j > 22) return (j === 0 || j === 25) && i % 2 ? null : crimp[i % 2 + j % 2];
-  const d = Math.hypot(i - 8.5, j - 12.5);
-  if (d < 6.6) return d < 5.6 ? mark(i, j) || '#0a0a0c' : crimp[0];
-  return sheen && (i + j) % 16 < 2 ? '#fff' : tone(body, i, j, 18, 26);
-};
-const shiny = pack(FOIL, ['#f4f4fa', '#b8b8c8', '#7c7c8a'], (i, j) => emblem(i - 4, j - 9), true);
-const grey = pack(GREY, ['#8a8a94', '#6a6a72', '#4e4e56'], (i, j) => Q[j - 9]?.[i - 6] === '#' && '#c8c8d0');
-const torn = (i, j) => j < 5 + i % 2;
+const shiny = pack(FOIL, (dx, dy, i, j) => sparkle(dx, dy, 7.4, i, j) || sparkle(dx + 3.5, dy + 3.5, 1.6, i, j), true);
+const grey = pack(GREY, (dx, dy, i, j) => Q[j - 13]?.[i - 11] === '#' && '#c0c0cc');
+const torn = (i, j) => j < 7 + i % 2;
+
+// Card: 26x36, metallic frame, name bar, holo art with rays and sparkle, text box, rarity gem.
 const card = (i, j) => {
-  if (i > 1 && i < 14 && j > 1 && j < 13) return art(i - 3.5 | 0, j - 4) || tone(FOIL.slice(3), i, j, 16, 16);
-  if ((j === 15 || j === 17) && i > 2 && i < (j === 15 ? 13 : 10)) return '#8a8a96';
-  return '#f2f0f7';
+  if ((i < 1 || i > 24) && (j < 1 || j > 34)) return null;
+  if (i < 2 || i > 23 || j < 2 || j > 33) return dither(FOIL, (i / 25 + j / 35) / 2, i, j);
+  if (j < 5) return j === 3 && i > 4 && i < 17 && i % 4 ? '#f2f0f7' : DARK[1];
+  if (j < 21) {
+    if (i < 3 || i > 22 || j === 5 || j === 20) return DARK[3];
+    const dx = i - 12.5, dy = j - 12.5;
+    return sparkle(dx, dy, 5.5, i, j) || dither((Math.atan2(dy, dx) / Math.PI * 6 + 6 | 0) % 2 ? FOIL.slice(2) : RAYS, Math.hypot(dx, dy) / 11, i, j);
+  }
+  if (j > 28 && j < 32 && i > 18 && i < 22) return sparkle(i - 20, j - 30, 2.5, i, j) || '#e8e6f0';
+  return j % 3 === 0 && j < 30 && i > 3 && i < (j % 6 ? 21 : 15) ? '#8a8a96' : j < 23 ? DARK[1] : '#e8e6f0';
 };
+
 const SRC = {
-  pack: sprite(18, 26, shiny, NEON[0]), locked: sprite(18, 26, grey, '#2a2a30'),
-  lid: sprite(18, 26, (i, j) => torn(i, j) && shiny(i, j), NEON[0]),
-  box: sprite(18, 26, (i, j) => !torn(i, j) && shiny(i, j), NEON[0]),
-  card: sprite(16, 22, card, NEON[2]), mini: sprite(12, 11, heart(12, 11), '#0a0a0c'),
+  pack: sprite(30, 42, shiny), locked: sprite(30, 42, grey, '#1c1c20'),
+  lid: sprite(30, 42, (i, j) => torn(i, j) && shiny(i, j)),
+  box: sprite(30, 42, (i, j) => !torn(i, j) && shiny(i, j)),
+  card: sprite(26, 36, card), spark: sprite(11, 11, (i, j) => sparkle(i - 5, j - 5, 5.5, i, j), null),
 };
-document.body.style.setProperty('--heart', `url(${SRC.mini})`);
 document.body.style.setProperty('--pack', `url(${SRC.pack})`);
 
 const $ = s => document.querySelector(s);
@@ -151,7 +166,7 @@ function burst() {
   for (let i = 0; i < 28; i++) {
     const e = document.createElement(i % 3 ? 'i' : 'img'), a = Math.random() * 6.28, r = 90 + Math.random() * 140;
     e.className = 'p';
-    if (!(i % 3)) e.src = SRC.mini;
+    if (!(i % 3)) e.src = SRC.spark;
     e.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 3 ? NEON[i % 4] : 'none'}`;
     e.onanimationend = () => e.remove();
     modal.append(e);
