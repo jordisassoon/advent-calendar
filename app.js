@@ -91,9 +91,9 @@ const isToday = d => new Date().toDateString() === new Date(YEAR, 11, d).toDateS
 const COLS = 8, ROW = 150, map = $('#map'), nodes = [];
 const pos = i => {
   const r = i / COLS | 0, c = r % 2 ? COLS - 1 - i % COLS : i % COLS;
-  return [10 + c * 80 / (COLS - 1), 80 + r * ROW + 12 * Math.sin(c * 1.4)];
+  return [10 + c * 80 / (COLS - 1), 75 + r * ROW + 12 * Math.sin(c * 1.4)];
 };
-map.style.height = Math.ceil(31 / COLS) * ROW + 'px';
+map.style.height = Math.ceil(31 / COLS - 1) * ROW + 150 + "px";
 const dot = (d, left, top) => {
   const e = document.createElement('i');
   e.className = 'dot';
