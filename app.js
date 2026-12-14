@@ -148,61 +148,23 @@ function burst() {
   }
 }
 
-// Synthwave scene: banded sky, stars, striped sun, city skyline, scrolling grid floor. Drawn at 1/3 resolution.
+// Night sky: banded gradient with slowly twinkling stars, drawn at 1/3 resolution.
 const bg = $('#bg'), g = bg.getContext('2d'), rnd = n => Math.random() * n;
-const SKY = ['#0d0221', '#130431', '#1a0640', '#24094f', '#300c5c', '#420f66', '#5a126c', '#78166f'];
-const SUN = ['#f9f002', '#fdc43f', '#ff9a52', '#ff6a63', '#ff2a6d'];
-let W, H, HZ, stars, city, comet;
+const SKY = ['#0d0221', '#110329', '#150431', '#1a0539', '#200741', '#270949', '#2f0b50', '#380d56'];
+let W, H, stars;
 const resize = () => {
-  W = bg.width = innerWidth / 3 | 0; H = bg.height = innerHeight / 3 | 0; HZ = H * .64 | 0;
-  stars = Array.from({ length: W / 3 | 0 }, () => [rnd(W) | 0, rnd(HZ * .75) | 0, rnd(7)]);
-  city = [];
-  for (let x = 0; x < W; x += 1 + rnd(3) | 0) {
-    const w = 5 + rnd(12) | 0, h = 6 + rnd(HZ * (Math.abs(x - W / 2) < W / 6 ? .18 : .36)) | 0;
-    city.push([x, w, h]);
-    x += w;
-  }
+  W = bg.width = innerWidth / 3 | 0; H = bg.height = innerHeight / 3 | 0;
+  stars = Array.from({ length: W * H / 400 | 0 }, () => [rnd(W) | 0, rnd(H) | 0, rnd(7), Math.random() < .08]);
 };
 resize();
 addEventListener('resize', resize);
 (function tick(t) {
-  SKY.forEach((c, k) => (g.fillStyle = c, g.fillRect(0, HZ * k / 8 | 0, W, HZ / 8 + 1 | 0)));
-  for (const [x, y, p] of stars) g.fillStyle = Math.sin(t / 600 + p) > .6 ? '#fff' : '#5a3d8a', g.fillRect(x, y, 1, 1);
-  if (!comet && Math.random() < .004) comet = [rnd(W), 0];
-  if (comet) {
-    comet[0] -= 2; comet[1] += 1;
-    for (let k = 0; k < 8; k++) g.fillStyle = k ? '#05d9e8' : '#fff', g.fillRect(comet[0] + k * 2 | 0, comet[1] - k | 0, 2, 1);
-    if (comet[1] > HZ * .7) comet = null;
+  SKY.forEach((c, k) => (g.fillStyle = c, g.fillRect(0, H * k / 8 | 0, W, H / 8 + 1 | 0)));
+  for (const [x, y, p, big] of stars) {
+    const s = Math.sin(t / 1500 + p);
+    g.fillStyle = s > .5 ? '#fff' : s > -.3 ? '#9a86c8' : '#4a3a78';
+    g.fillRect(x, y, 1, 1);
+    if (big && s > 0) g.fillRect(x - 1, y, 3, 1), g.fillRect(x, y - 1, 1, 3);
   }
-  const r = H * .24, cy = HZ - r * .35;
-  for (let y = cy - r | 0; y < HZ; y++) {
-    const f = (y - cy + r) / (2 * r), hw = Math.sqrt(r * r - (y - cy) ** 2);
-    if (f > .45 && (y - (t / 120 | 0)) % 7 < (f - .45) * 12) continue;
-    g.fillStyle = SUN[Math.min(4, f * 5 | 0)];
-    g.fillRect(W / 2 - hw | 0, y, 2 * hw | 0, 1);
-  }
-  for (const [x, w, h] of city) {
-    g.fillStyle = '#0a0118';
-    g.fillRect(x, HZ - h, w, h);
-    for (let wy = HZ - h + 2; wy < HZ - 2; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2) {
-      const n = (wx * 31 + wy * 17 + (t / 4000 | 0) * (x % 3)) % 13;
-      if (n < 3) g.fillStyle = NEON[n], g.fillRect(wx, wy, 1, 1);
-    }
-  }
-  g.fillStyle = '#0d0221';
-  g.fillRect(0, HZ, W, H - HZ);
-  g.fillStyle = '#7a1675';
-  const gx = (k, y) => W / 2 + k * (4 + (y - HZ) * W / 2400) | 0;
-  for (let k = -30; k <= 30; k++) for (let y = HZ; y < H; y++) {
-    const a = gx(k, y), b = gx(k, y + 1);
-    g.fillRect(Math.min(a, b), y, Math.abs(b - a) || 1, 1);
-  }
-  for (let k = 0; k < 10; k++) {
-    const z = ((k + t / 1200 % 1) / 10) ** 2;
-    g.fillStyle = z < .1 ? '#7a1675' : '#ff2a6d';
-    g.fillRect(0, HZ + z * (H - HZ) | 0, W, 1);
-  }
-  g.fillStyle = '#ff2a6d';
-  g.fillRect(0, HZ, W, 1);
   requestAnimationFrame(tick);
 })(0);
