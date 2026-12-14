@@ -1,22 +1,8 @@
 const YEAR = 2026;
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 
-const PAL = { k: '#1a1c2c', r: '#b13e53', o: '#ef7d57', y: '#ffcd75', p: '#ff6b97', w: '#f4f4f4', g: '#38b764', d: '#257179', b: '#5d275d' };
-const TREE = [
-  '....y....',
-  '...yyy...',
-  '....g....',
-  '...gwg...',
-  '..ggggd..',
-  '...ggd...',
-  '..gwggd..',
-  '.ggggggd.',
-  '..ggggd..',
-  '.gwggggd.',
-  'gggggggdd',
-  '....b....',
-  '....b....',
-];
+const NEON = ['#05d9e8', '#ff2a6d', '#f9f002', '#b026ff'];
+const PAL = { k: '#05d9e8', r: '#2b0f54', o: '#b026ff', y: '#ff2a6d', p: '#ff2a6d', w: '#d1f7ff' };
 const LID = [
   '..yy....yy..',
   '.y..y..y..y.',
@@ -51,7 +37,7 @@ const sprite = rows => {
   rows.forEach((r, j) => [...r].forEach((ch, i) => PAL[ch] && (x.fillStyle = PAL[ch], x.fillRect(i, j, 1, 1))));
   return c.toDataURL();
 };
-const SRC = { lid: sprite(LID), box: sprite(BOX), gift: sprite([...LID, ...BOX]), heart: sprite(HEART), tree: sprite(TREE) };
+const SRC = { lid: sprite(LID), box: sprite(BOX), gift: sprite([...LID, ...BOX]), heart: sprite(HEART) };
 document.body.style.setProperty('--heart', `url(${SRC.heart})`);
 
 const $ = s => document.querySelector(s);
@@ -59,28 +45,29 @@ const opened = new Set(JSON.parse(localStorage.opened || '[]'));
 const unlocked = d => PREVIEW || new Date() >= new Date(YEAR, 11, d);
 const isToday = d => new Date().toDateString() === new Date(YEAR, 11, d).toDateString();
 
-// Roadmap: nodes wind down the page, joined by pixel footsteps.
-const STEP = 130, map = $('#map'), nodes = [];
-const pos = i => [50 + 30 * Math.sin(i * Math.PI / 2), 90 + i * STEP];
-map.style.height = 31 * STEP + 60 + 'px';
+// Roadmap: a snake of rows, left-to-right then right-to-left, joined by curved turns.
+const COLS = 8, ROW = 150, map = $('#map'), nodes = [];
+const pos = i => {
+  const r = i / COLS | 0, c = r % 2 ? COLS - 1 - i % COLS : i % COLS;
+  return [10 + c * 80 / (COLS - 1), 80 + r * ROW + 18 * Math.sin(c * 1.4)];
+};
+map.style.height = Math.ceil(31 / COLS) * ROW + 'px';
+const dot = (d, left, top) => {
+  const e = document.createElement('i');
+  e.className = 'dot';
+  e.dataset.d = d;
+  e.style.cssText = `left:${left};top:${top}px`;
+  map.append(e);
+};
 
 for (let d = 1; d <= 31; d++) {
   const [x, y] = pos(d - 1);
-  [x > 50 ? 9 : 91, -10 - d * 37 % 60, 110 + d * 53 % 60].forEach((left, j) => {
-    const tree = document.createElement('img');
-    tree.className = 'tree';
-    tree.src = SRC.tree;
-    tree.style.cssText = `left:${left}%;top:${y + (j ? d * j * 41 % 80 - 40 : 0)}px;width:${36 + (d + j) % 3 * 12}px`;
-    map.append(tree);
-  });
   if (d > 1) {
     const [px, py] = pos(d - 2);
-    for (let k = 1; k <= 4; k++) {
-      const dot = document.createElement('i');
-      dot.className = 'dot';
-      dot.dataset.d = d;
-      dot.style.cssText = `left:${px + (x - px) * k / 5}%;top:${py + (y - py) * k / 5}px`;
-      map.append(dot);
+    if (px !== x) for (const t of [.35, .5, .65]) dot(d, `${px + (x - px) * t}%`, py + (y - py) * t);
+    else for (let k = 1; k < 8; k++) {
+      const a = Math.PI * (k / 8 - .5);
+      dot(d, `calc(${x}% + ${(x > 50 ? 1 : -1) * ROW / 2 * Math.cos(a)}px)`, py + ROW / 2 * (1 + Math.sin(a)));
     }
   }
   const b = document.createElement('button');
@@ -101,7 +88,6 @@ function paint() {
 }
 paint();
 setInterval(paint, 60000);
-(document.querySelector('.today') || nodes[0]).scrollIntoView({ block: 'center' });
 
 let toastTimer;
 function locked(b, d) {
@@ -157,28 +143,27 @@ function burst() {
     const e = document.createElement(i % 3 ? 'i' : 'img'), a = Math.random() * 6.28, r = 90 + Math.random() * 140;
     e.className = 'p';
     if (!(i % 3)) e.src = SRC.heart;
-    e.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 3 ? Object.values(PAL)[1 + i % 5] : 'none'}`;
+    e.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 3 ? NEON[i % 4] : 'none'}`;
     e.onanimationend = () => e.remove();
     modal.append(e);
   }
 }
 
-// Chunky pixel snow, drawn at 1/4 resolution and scaled up.
-const cv = $('#snow'), cx = cv.getContext('2d');
-let flakes = [];
+// Neon pixel rain, drawn at 1/4 resolution and scaled up.
+const cv = $('#rain'), cx = cv.getContext('2d');
+let drops = [];
 const resize = () => {
   cv.width = innerWidth / 4 | 0; cv.height = innerHeight / 4 | 0;
-  flakes = Array.from({ length: 70 }, () => [Math.random() * cv.width, Math.random() * cv.height, Math.random() * 0.25 + 0.08]);
+  drops = Array.from({ length: 50 }, (_, i) => [Math.random() * cv.width | 0, Math.random() * cv.height, Math.random() * 0.6 + 0.2, NEON[i % 2]]);
 };
 resize();
 addEventListener('resize', resize);
 (function tick() {
   cx.clearRect(0, 0, cv.width, cv.height);
-  cx.fillStyle = '#f4f4f4';
-  for (const f of flakes) {
+  for (const f of drops) {
     f[1] = (f[1] + f[2]) % cv.height;
-    f[0] = (f[0] + Math.sin(f[1] / 8) * 0.1 + cv.width) % cv.width;
-    cx.fillRect(f[0] | 0, f[1] | 0, 1, 1);
+    cx.fillStyle = f[3];
+    cx.fillRect(f[0], f[1] | 0, 1, 3);
   }
   requestAnimationFrame(tick);
 })();
