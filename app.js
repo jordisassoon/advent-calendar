@@ -8,6 +8,7 @@ const RAYS = ['#3a0f6e', '#2e0b58', '#240845', '#1a0533'];
 const METAL = ['#ffffff', '#d8d8e4', '#a8a8b8', '#78788a', '#4e4e5c'];
 const GREY = ['#7a7a84', '#686872', '#585861', '#4a4a52', '#3e3e45', '#333339'];
 const DARK = ['#2a2433', '#1c1824', '#121016', '#0a090c'];
+const GOLD = ['#fff6c8', '#ffe7a0', '#ffd27a', '#ffc04a', '#ffb347', '#e8952e', '#c8761f', '#a85a14', '#7a3e0c'];
 const SPARK = ['#ffffff', '#fff6c8', '#ffd27a', '#ffb347', '#ff8a1f'];
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const dither = (t, v, i, j) => t[Math.max(0, Math.min(t.length - 1, v * (t.length - 1) + B4[(j & 3) * 4 + (i & 3)] / 16 | 0))];
@@ -43,14 +44,14 @@ const grey = pack(GREY, (dx, dy, i, j) => Q[j - 13]?.[i - 11] === '#' && '#c0c0c
 const torn = (i, j) => j < 7 + i % 2;
 
 // Card: 26x36, metallic frame, name bar, holo art with rays and sparkle, text box, rarity gem.
-const card = (i, j) => {
+const mini = pal => (i, j) => {
   if ((i < 1 || i > 24) && (j < 1 || j > 34)) return null;
-  if (i < 2 || i > 23 || j < 2 || j > 33) return dither(FOIL, (i / 25 + j / 35) / 2, i, j);
+  if (i < 2 || i > 23 || j < 2 || j > 33) return dither(pal, (i / 25 + j / 35) / 2, i, j);
   if (j < 5) return j === 3 && i > 4 && i < 17 && i % 4 ? '#f2f0f7' : DARK[1];
   if (j < 21) {
     if (i < 3 || i > 22 || j === 5 || j === 20) return DARK[3];
     const dx = i - 12.5, dy = j - 12.5;
-    return sparkle(dx, dy, 5.5, i, j) || dither((Math.atan2(dy, dx) / Math.PI * 6 + 6 | 0) % 2 ? FOIL.slice(2) : RAYS, Math.hypot(dx, dy) / 11, i, j);
+    return sparkle(dx, dy, 5.5, i, j) || dither((Math.atan2(dy, dx) / Math.PI * 6 + 6 | 0) % 2 ? pal.slice(2) : RAYS, Math.hypot(dx, dy) / 11, i, j);
   }
   if (j > 28 && j < 32 && i > 18 && i < 22) return sparkle(i - 20, j - 30, 2.5, i, j) || '#e8e6f0';
   return j % 3 === 0 && j < 30 && i > 3 && i < (j % 6 ? 21 : 15) ? '#8a8a96' : j < 23 ? DARK[1] : '#e8e6f0';
@@ -59,24 +60,24 @@ const card = (i, j) => {
 // Big card (any size): rounded corners, dithered metallic frame. The back has a lattice and badge; the face is blank paper under a name bar.
 const edge = (w, h, i, j) => Math.min(i, w - 1 - i, j, h - 1 - j);
 const corner = (w, h, i, j) => Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j) < 2;
-const frame = (w, h, inner) => (i, j) => {
+const frame = (w, h, inner, pal = FOIL) => (i, j) => {
   if (corner(w, h, i, j)) return null;
   const e = edge(w, h, i, j), b = Math.max(2, w / 22 | 0);
-  return e < b ? dither(FOIL, (i / w + j / h) / 2, i, j) : e === b ? DARK[3] : inner(i, j);
+  return e < b ? dither(pal, (i / w + j / h) / 2, i, j) : e === b ? DARK[3] : inner(i, j);
 };
 const back = (w, h) => frame(w, h, (i, j) => {
   const dx = i - (w - 1) / 2, dy = j - (h - 1) / 2, d = Math.hypot(dx, dy), r = w * .28, p = Math.max(4, w / 8 | 0);
   if (d < r) return d > r * .8 ? dither(METAL, (dy + r) / (2 * r), i, j) : sparkle(dx, dy, r * .75, i, j) || dither(DARK, d / r, i, j);
   return (i + j) % p === 0 || (i - j + 999 * p) % p === 0 ? '#4a1a80' : dither(['#24123a', '#1a0d2c', '#11081e'], j / h, i, j);
 });
-const face = (w, h) => frame(w, h, (i, j) => j < 15 ? DARK[1] : '#efedf5');
+const face = (w, h, pal) => frame(w, h, (i, j) => j < 15 ? DARK[1] : '#efedf5', pal);
 
 const SRC = {
   pack: sprite(30, 42, shiny), locked: sprite(30, 42, grey, '#1c1c20'),
   lid: sprite(30, 42, (i, j) => torn(i, j) && shiny(i, j)),
   box: sprite(30, 42, (i, j) => !torn(i, j) && shiny(i, j)),
-  card: sprite(26, 36, card), peek: sprite(26, 36, back(26, 36)),
-  back: sprite(88, 124, back(88, 124)), face: sprite(88, 124, face(88, 124)),
+  card: sprite(26, 36, mini(FOIL)), gold: sprite(26, 36, mini(GOLD)), peek: sprite(26, 36, back(26, 36)),
+  back: sprite(88, 124, back(88, 124)), face: sprite(88, 124, face(88, 124)), faceGold: sprite(88, 124, face(88, 124, GOLD)),
   spark: sprite(11, 11, (i, j) => sparkle(i - 5, j - 5, 5.5, i, j), null),
 };
 document.body.style.setProperty('--pack', `url(${SRC.pack})`);
@@ -124,7 +125,7 @@ function paint() {
   nodes.forEach((b, i) => {
     const d = i + 1, s = opened.has(d) ? 'opened' : unlocked(d) ? 'ready' : 'locked';
     b.className = `node ${s}${isToday(d) ? ' today' : ''}`;
-    b.firstChild.src = SRC[{ opened: 'card', ready: 'pack', locked: 'locked' }[s]];
+    b.firstChild.src = SRC[{ opened: GIFTS[i]?.rare === 'legendary' ? 'gold' : 'card', ready: 'pack', locked: 'locked' }[s]];
   });
   document.querySelectorAll('.dot').forEach(e => e.classList.toggle('lit', unlocked(+e.dataset.d)));
 }
@@ -150,12 +151,16 @@ modal.onclick = e => e.target === modal && (modal.hidden = true);
 
 function openGift(d, b) {
   const g = GIFTS[d - 1] || {}, img = $('#card .art');
-  $('#card h2').textContent = `December ${d}`;
+  $('#card h2').textContent = g.name || `December ${d}`;
+  $('#card footer b').textContent = g.rare || '';
+  $('#card footer span').textContent = `Dec ${d}`;
   $('#card p').textContent = '';
   $('#card p').hidden = !g.text;
-  img.hidden = !g.img;
-  if (g.img) img.src = g.img;
-  modal.className = '';
+  img.hidden = !(g.art || g.img);
+  if (!img.hidden) img.src = g.art ? drawArt(ART[g.art], g.rare) : g.img;
+  img.classList.toggle('px', !!g.art);
+  modal.className = g.rare || '';
+  modal.style.setProperty('--face', `url(${g.rare === 'legendary' ? SRC.faceGold : SRC.face})`);
   modal.hidden = false;
   if (opened.has(d)) return reveal(g);
   modal.classList.add('wrapped');
@@ -163,7 +168,7 @@ function openGift(d, b) {
     gift.onclick = null;
     modal.classList.add('pop');
     setTimeout(() => modal.classList.add('spin'), 1600);
-    setTimeout(() => (burst(), modal.classList.add('flash'), reveal(g)), 3400);
+    setTimeout(() => (burst(g.rare), modal.classList.add('flash'), reveal(g)), 3400);
     opened.add(d);
     localStorage.opened = JSON.stringify([...opened]);
     paint();
@@ -179,12 +184,13 @@ function reveal(g) {
   typer = setInterval(() => (p.textContent = s.slice(0, ++i), i >= s.length && clearInterval(typer)), 30);
 }
 
-function burst() {
-  for (let i = 0; i < 56; i++) {
+function burst(rare) {
+  const gold = rare === 'legendary', cols = gold ? ['#fff6c8', '#ffd27a', '#ffb347', '#ffffff'] : NEON;
+  for (let i = 0; i < (gold ? 96 : 56); i++) {
     const e = document.createElement(i % 2 ? 'i' : 'img'), a = Math.random() * 6.28, r = 160 + Math.random() * 260;
     e.className = 'p';
     if (!(i % 2)) e.src = SRC.spark, e.style.width = 16 + Math.random() * 28 + 'px';
-    e.style.cssText += `;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 2 ? NEON[i % 4] : 'none'}`;
+    e.style.cssText += `;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 2 ? cols[i % 4] : 'none'}`;
     e.onanimationend = () => e.remove();
     modal.append(e);
   }
