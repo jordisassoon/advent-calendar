@@ -96,7 +96,7 @@ for (let d = 1; d <= 31; d++) {
   }
   const b = document.createElement('button');
   b.innerHTML = `<img alt=""><span>${d}</span>`;
-  b.style.cssText = `left:${x}%;top:${y}px`;
+  b.style.cssText = `left:${x}%;top:${y}px;--i:${d}`;
   b.onclick = () => unlocked(d) ? openGift(d, b) : locked(b, d);
   map.append(b);
   nodes.push(b);
@@ -145,8 +145,8 @@ function openGift(d, b) {
     setTimeout(() => {
       modal.classList.add('pop');
       setTimeout(burst, 250);
-      setTimeout(() => reveal(g), 1300);
-    }, 700);
+      setTimeout(() => reveal(g), 1350);
+    }, 1000);
     opened.add(d);
     localStorage.opened = JSON.stringify([...opened]);
     paint();
