@@ -63,23 +63,37 @@ header p { font-size: 16px; color: var(--orange); margin-top: 4px; text-shadow: 
   content: 'Click to open'; position: absolute; top: 110%; left: 50%; translate: -50%;
   white-space: nowrap; font-size: 18px; color: var(--orange); animation: blink 1s steps(1) infinite;
 }
-.shake #gift { animation: spin 1s cubic-bezier(.45, 0, .25, 1), swell 1s ease-in-out; }
-.shake #gift::after, .pop #gift::before { display: none; }
+.pop #gift::after, .pop #gift::before, .spin #gift { display: none; }
 .pop #lid { animation: rip .75s cubic-bezier(.55, 0, .45, 1) forwards; }
 .pop #peek { animation: slide .8s .3s cubic-bezier(.2, .9, .3, 1.1) forwards; }
 .pop #box { animation: fall .5s .85s cubic-bezier(.5, 0, .9, .5) forwards; }
 .p { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; animation: burst 1.1s cubic-bezier(.1, .8, .3, 1) forwards; }
-img.p { width: 28px; height: auto; }
-
-#card {
-  display: none; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; padding: 32px;
-  background: var(--bg);
-  box-shadow: 0 0 0 4px var(--purple), 0 0 0 8px var(--bg), 0 0 0 12px var(--red), 0 0 40px 12px #ff2e4d55;
+img.p { height: auto; }
+.flash::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(circle, #fff 0, #ffd27acc 8%, #ff8a1f44 22%, transparent 45%);
+  animation: flash .7s ease-out forwards;
 }
-.revealed #card { display: block; animation: rise .5s cubic-bezier(.34, 1.56, .64, 1); }
-#card h2 { font-size: 26px; color: var(--orange); margin-bottom: 24px; text-shadow: 0 0 10px var(--orange); }
-#card img { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto 24px; border: 4px solid var(--purple); image-rendering: auto; }
-#card p { font-size: 20px; line-height: 1.5; text-align: left; white-space: pre-line; min-height: 4em; }
+
+/* --u is one sprite pixel of the 90x126 card, so content lines up with the pixel frame. */
+#card {
+  --w: min(380px, 80vw, (100vh - 80px) * .714); --u: calc(var(--w) / 90);
+  display: none; width: var(--w); aspect-ratio: 90 / 126; perspective: 1400px;
+  filter: drop-shadow(0 0 18px #b44dff88);
+}
+.spin #card, .revealed #card { display: block; }
+.spin #card { animation: whirl 1.4s cubic-bezier(.45, 0, .2, 1); }
+#flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, 1.3, .5, 1); }
+.revealed #flip { transform: rotateY(180deg); }
+.back, .face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; }
+.face {
+  transform: rotateY(180deg); display: flex; flex-direction: column; padding: calc(var(--u) * 6);
+  background: var(--face) 0 0 / 100% 100%; color: #1a1820;
+}
+.face h2 { flex: none; height: calc(var(--u) * 10); font-size: calc(var(--u) * 5.5); line-height: calc(var(--u) * 10); color: var(--orange); text-shadow: 0 0 8px var(--orange); }
+.face .art { flex: 1; min-height: 0; width: 100%; object-fit: cover; margin-top: calc(var(--u) * 3); border: var(--u) solid #1c1824; image-rendering: auto; }
+.face p { flex: 0 1 auto; max-height: 45%; overflow-y: auto; margin: calc(var(--u) * 3) calc(var(--u) * 2) 0; font-size: calc(var(--u) * 4.6); line-height: 1.4; text-align: left; white-space: pre-line; }
+.face .art[hidden] ~ p { flex: 1; max-height: none; }
 #close {
   position: absolute; top: 20px; right: 20px;
   font: inherit; font-size: 20px; font-weight: 700; color: var(--bg); background: var(--red);
@@ -96,8 +110,6 @@ img.p { width: 28px; height: auto; }
 
 @keyframes hop { 50% { transform: translateY(-6px); } }
 @keyframes no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-@keyframes spin { to { transform: perspective(700px) rotateY(720deg); } }
-@keyframes swell { 50% { scale: 1.12; } }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes shine { from { background-position: 100% 0; } 60%, to { background-position: 0 0; } }
 @keyframes drop { 0% { transform: translateY(-60vh); } 65% { transform: translateY(10px); } 82% { transform: translateY(-6px); } }
@@ -105,4 +117,5 @@ img.p { width: 28px; height: auto; }
 @keyframes slide { to { transform: translateY(-170px); } }
 @keyframes fall { to { transform: translateY(140px); opacity: 0; } }
 @keyframes burst { from { transform: translate(-50%, -50%) scale(.3); } to { transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)); opacity: 0; } }
-@keyframes rise { from { transform: translateY(40px) scale(.6); opacity: 0; } }
+@keyframes whirl { from { transform: scale(.37) rotate(0); } to { transform: scale(1) rotate(2880deg); } }
+@keyframes flash { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }

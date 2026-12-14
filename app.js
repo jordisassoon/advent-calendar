@@ -56,13 +56,31 @@ const card = (i, j) => {
   return j % 3 === 0 && j < 30 && i > 3 && i < (j % 6 ? 21 : 15) ? '#8a8a96' : j < 23 ? DARK[1] : '#e8e6f0';
 };
 
+// Big card (any size): rounded corners, dithered metallic frame. The back has a lattice and badge; the face is blank paper under a name bar.
+const edge = (w, h, i, j) => Math.min(i, w - 1 - i, j, h - 1 - j);
+const corner = (w, h, i, j) => Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j) < 2;
+const frame = (w, h, inner) => (i, j) => {
+  if (corner(w, h, i, j)) return null;
+  const e = edge(w, h, i, j), b = Math.max(2, w / 22 | 0);
+  return e < b ? dither(FOIL, (i / w + j / h) / 2, i, j) : e === b ? DARK[3] : inner(i, j);
+};
+const back = (w, h) => frame(w, h, (i, j) => {
+  const dx = i - (w - 1) / 2, dy = j - (h - 1) / 2, d = Math.hypot(dx, dy), r = w * .28, p = Math.max(4, w / 8 | 0);
+  if (d < r) return d > r * .8 ? dither(METAL, (dy + r) / (2 * r), i, j) : sparkle(dx, dy, r * .75, i, j) || dither(DARK, d / r, i, j);
+  return (i + j) % p === 0 || (i - j + 999 * p) % p === 0 ? '#4a1a80' : dither(['#24123a', '#1a0d2c', '#11081e'], j / h, i, j);
+});
+const face = (w, h) => frame(w, h, (i, j) => j < 15 ? DARK[1] : '#efedf5');
+
 const SRC = {
   pack: sprite(30, 42, shiny), locked: sprite(30, 42, grey, '#1c1c20'),
   lid: sprite(30, 42, (i, j) => torn(i, j) && shiny(i, j)),
   box: sprite(30, 42, (i, j) => !torn(i, j) && shiny(i, j)),
-  card: sprite(26, 36, card), spark: sprite(11, 11, (i, j) => sparkle(i - 5, j - 5, 5.5, i, j), null),
+  card: sprite(26, 36, card), peek: sprite(26, 36, back(26, 36)),
+  back: sprite(88, 124, back(88, 124)), face: sprite(88, 124, face(88, 124)),
+  spark: sprite(11, 11, (i, j) => sparkle(i - 5, j - 5, 5.5, i, j), null),
 };
 document.body.style.setProperty('--pack', `url(${SRC.pack})`);
+document.body.style.setProperty('--face', `url(${SRC.face})`);
 
 const $ = s => document.querySelector(s);
 const opened = new Set(JSON.parse(localStorage.opened || '[]'));
@@ -123,16 +141,18 @@ function locked(b, d) {
   toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 1800);
 }
 
-// Opening sequence: pack drops in, click, shake, top rips off, card slides out, pack falls away.
+// Opening sequence: sealed pack drops in; click rips the top, the card slides out face down,
+// whirls to the centre, a starburst goes off, and the card flips to show the gift on its face.
 const modal = $('#modal'), gift = $('#gift');
-$('#lid').src = SRC.lid; $('#box').src = SRC.box; $('#peek').src = SRC.card;
+$('#lid').src = SRC.lid; $('#box').src = SRC.box; $('#peek').src = SRC.peek; $('#card .back').src = SRC.back;
 $('#close').onclick = () => modal.hidden = true;
 modal.onclick = e => e.target === modal && (modal.hidden = true);
 
 function openGift(d, b) {
-  const g = GIFTS[d - 1] || {}, img = $('#card img');
+  const g = GIFTS[d - 1] || {}, img = $('#card .art');
   $('#card h2').textContent = `December ${d}`;
   $('#card p').textContent = '';
+  $('#card p').hidden = !g.text;
   img.hidden = !g.img;
   if (g.img) img.src = g.img;
   modal.className = '';
@@ -141,12 +161,9 @@ function openGift(d, b) {
   modal.classList.add('wrapped');
   gift.onclick = () => {
     gift.onclick = null;
-    modal.classList.add('shake');
-    setTimeout(() => {
-      modal.classList.add('pop');
-      setTimeout(burst, 250);
-      setTimeout(() => reveal(g), 1350);
-    }, 1000);
+    modal.classList.add('pop');
+    setTimeout(() => modal.classList.add('spin'), 1250);
+    setTimeout(() => (burst(), modal.classList.add('flash'), reveal(g)), 2650);
     opened.add(d);
     localStorage.opened = JSON.stringify([...opened]);
     paint();
@@ -163,11 +180,11 @@ function reveal(g) {
 }
 
 function burst() {
-  for (let i = 0; i < 28; i++) {
-    const e = document.createElement(i % 3 ? 'i' : 'img'), a = Math.random() * 6.28, r = 90 + Math.random() * 140;
+  for (let i = 0; i < 56; i++) {
+    const e = document.createElement(i % 2 ? 'i' : 'img'), a = Math.random() * 6.28, r = 160 + Math.random() * 260;
     e.className = 'p';
-    if (!(i % 3)) e.src = SRC.spark;
-    e.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 3 ? NEON[i % 4] : 'none'}`;
+    if (!(i % 2)) e.src = SRC.spark, e.style.width = 16 + Math.random() * 28 + 'px';
+    e.style.cssText += `;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 2 ? NEON[i % 4] : 'none'}`;
     e.onanimationend = () => e.remove();
     modal.append(e);
   }
