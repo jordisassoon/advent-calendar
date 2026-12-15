@@ -120,10 +120,10 @@ img.p { height: auto; }
   -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
   animation: rainbow 2s linear infinite;
 }
-/* Fixed slots: a 65u square for the art and exactly four lines of text, so typing never reflows the card. */
-.face .art { flex: none; width: calc(var(--u) * 65); height: calc(var(--u) * 65); align-self: center; object-fit: cover; margin-top: calc(var(--u) * 3); border: var(--u) solid #1c1824; image-rendering: auto; }
+/* Fixed slots: a 72u square for the art and exactly three lines of text, so typing never reflows the card. */
+.face .art { flex: none; width: calc(var(--u) * 72); height: calc(var(--u) * 72); align-self: center; object-fit: cover; margin-top: calc(var(--u) * 3); border: var(--u) solid #1c1824; image-rendering: auto; }
 .face .art.px { image-rendering: pixelated; }
-.face p { flex: none; height: calc(var(--u) * 4.6 * 1.4 * 4); overflow: hidden; margin: calc(var(--u) * 3) calc(var(--u) * 2) 0; font-size: calc(var(--u) * 4.6); line-height: 1.4; text-align: left; white-space: pre-line; }
+.face p { flex: none; height: calc(var(--u) * 4.6 * 1.4 * 3); overflow: hidden; margin: calc(var(--u) * 3) calc(var(--u) * 2) 0; font-size: calc(var(--u) * 4.6); line-height: 1.4; text-align: left; white-space: pre-line; }
 .face .art[hidden] ~ p { flex: 1; height: auto; }
 .face footer { display: flex; justify-content: space-between; margin: auto calc(var(--u) * 2) 0; padding-top: calc(var(--u) * 2); font: calc(var(--u) * 4.4) / 1 VT323, monospace; color: #6a6a74; text-transform: uppercase; }
 .face footer b { font-weight: normal; color: var(--purple); }
