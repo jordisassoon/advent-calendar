@@ -9,6 +9,9 @@ const METAL = ['#ffffff', '#d8d8e4', '#a8a8b8', '#78788a', '#4e4e5c'];
 const GREY = ['#7a7a84', '#686872', '#585861', '#4a4a52', '#3e3e45', '#333339'];
 const DARK = ['#2a2433', '#1c1824', '#121016', '#0a090c'];
 const GOLD = ['#fff6c8', '#ffe7a0', '#ffd27a', '#ffc04a', '#ffb347', '#e8952e', '#c8761f', '#a85a14', '#7a3e0c'];
+const EPIC = ['#f6dcff', '#e8b0ff', '#d48aff', '#c06aff', '#b44dff', '#9a3ae8', '#7a2ad0', '#5a1aa8', '#3e1080'];
+const PRISM = ['#ffffff', '#ffd27a', '#ff8a1f', '#ff2e4d', '#ff4dd8', '#b44dff', '#7a8aff', '#4dd8ff', '#5ae0a0'];
+const HUES = ['#ff2e4d', '#ff8a1f', '#ffd27a', '#5ae0a0', '#4dd8ff', '#b44dff'];
 const SPARK = ['#ffffff', '#fff6c8', '#ffd27a', '#ffb347', '#ff8a1f'];
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const dither = (t, v, i, j) => t[Math.max(0, Math.min(t.length - 1, v * (t.length - 1) + B4[(j & 3) * 4 + (i & 3)] / 16 | 0))];
@@ -76,12 +79,14 @@ const SRC = {
   pack: sprite(30, 42, shiny), locked: sprite(30, 42, grey, '#1c1c20'),
   lid: sprite(30, 42, (i, j) => torn(i, j) && shiny(i, j)),
   box: sprite(30, 42, (i, j) => !torn(i, j) && shiny(i, j)),
-  card: sprite(26, 36, mini(FOIL)), gold: sprite(26, 36, mini(GOLD)), peek: sprite(26, 36, back(26, 36)),
-  back: sprite(88, 124, back(88, 124)), face: sprite(88, 124, face(88, 124)), faceGold: sprite(88, 124, face(88, 124, GOLD)),
+  peek: sprite(26, 36, back(26, 36)), back: sprite(88, 124, back(88, 124)),
   spark: sprite(11, 11, (i, j) => sparkle(i - 5, j - 5, 5.5, i, j), null),
 };
+for (const [r, p] of Object.entries({ common: FOIL, epic: EPIC, legendary: GOLD, infinity: PRISM })) {
+  SRC['card_' + r] = sprite(26, 36, mini(p));
+  SRC['face_' + r] = sprite(88, 124, face(88, 124, p));
+}
 document.body.style.setProperty('--pack', `url(${SRC.pack})`);
-document.body.style.setProperty('--face', `url(${SRC.face})`);
 
 const $ = s => document.querySelector(s);
 const opened = new Set(JSON.parse(localStorage.opened || '[]'));
@@ -123,9 +128,9 @@ for (let d = 1; d <= 31; d++) {
 
 function paint() {
   nodes.forEach((b, i) => {
-    const d = i + 1, s = opened.has(d) ? 'opened' : unlocked(d) ? 'ready' : 'locked';
-    b.className = `node ${s}${isToday(d) ? ' today' : ''}`;
-    b.firstChild.src = SRC[{ opened: GIFTS[i]?.rare === 'legendary' ? 'gold' : 'card', ready: 'pack', locked: 'locked' }[s]];
+    const d = i + 1, s = opened.has(d) ? 'opened' : unlocked(d) ? 'ready' : 'locked', rare = GIFTS[i]?.rare || 'common';
+    b.className = `node ${s}${isToday(d) ? ' today' : ''}${s === 'opened' ? ' ' + rare : ''}`;
+    b.firstChild.src = s === 'opened' ? SRC['card_' + rare] : SRC[s === 'ready' ? 'pack' : 'locked'];
   });
   document.querySelectorAll('.dot').forEach(e => e.classList.toggle('lit', unlocked(+e.dataset.d)));
 }
@@ -160,18 +165,24 @@ function openGift(d, b) {
   if (!img.hidden) img.src = g.art ? drawArt(ART[g.art], g.rare) : g.img;
   img.classList.toggle('px', !!g.art);
   modal.className = g.rare || '';
-  modal.style.setProperty('--face', `url(${g.rare === 'legendary' ? SRC.faceGold : SRC.face})`);
+  modal.style.setProperty('--face', `url(${SRC['face_' + (g.rare || 'common')]})`);
   modal.hidden = false;
   if (opened.has(d)) return reveal(g);
   modal.classList.add('wrapped');
   gift.onclick = () => {
     gift.onclick = null;
-    modal.classList.add('pop');
-    setTimeout(() => modal.classList.add('spin'), 1600);
-    setTimeout(() => (burst(g.rare), modal.classList.add('flash'), reveal(g)), 3400);
     opened.add(d);
     localStorage.opened = JSON.stringify([...opened]);
     paint();
+    if (g.rare === 'infinity') {
+      modal.classList.add('charge');
+      setTimeout(() => (flash(), rings(), modal.classList.add('blast')), 1900);
+      setTimeout(() => (burst(g.rare), flash(), reveal(g)), 4700);
+      return;
+    }
+    modal.classList.add('pop');
+    setTimeout(() => modal.classList.add('spin'), 1600);
+    setTimeout(() => (burst(g.rare), flash(), reveal(g)), 3400);
   };
 }
 
@@ -184,13 +195,30 @@ function reveal(g) {
   typer = setInterval(() => (p.textContent = s.slice(0, ++i), i >= s.length && clearInterval(typer)), 30);
 }
 
+function flash() {
+  modal.classList.remove('flash');
+  void modal.offsetWidth;
+  modal.classList.add('flash');
+}
+
+function rings() {
+  for (let k = 0; k < 3; k++) {
+    const e = document.createElement('i');
+    e.className = 'ring';
+    e.style.animationDelay = k * .18 + 's';
+    e.onanimationend = () => e.remove();
+    modal.append(e);
+  }
+}
+
 function burst(rare) {
-  const gold = rare === 'legendary', cols = gold ? ['#fff6c8', '#ffd27a', '#ffb347', '#ffffff'] : NEON;
-  for (let i = 0; i < (gold ? 96 : 56); i++) {
+  const cols = { legendary: ['#fff6c8', '#ffd27a', '#ffb347', '#ffffff'], infinity: HUES }[rare] || NEON;
+  const n = { legendary: 96, infinity: 130 }[rare] || 56;
+  for (let i = 0; i < n; i++) {
     const e = document.createElement(i % 2 ? 'i' : 'img'), a = Math.random() * 6.28, r = 160 + Math.random() * 260;
     e.className = 'p';
     if (!(i % 2)) e.src = SRC.spark, e.style.width = 16 + Math.random() * 28 + 'px';
-    e.style.cssText += `;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 2 ? cols[i % 4] : 'none'}`;
+    e.style.cssText += `;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;background:${i % 2 ? cols[i % cols.length] : 'none'}`;
     e.onanimationend = () => e.remove();
     modal.append(e);
   }
